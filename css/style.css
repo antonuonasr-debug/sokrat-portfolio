@@ -1,4 +1,4 @@
-html{color-scheme:only light}
+html{color-scheme:light dark}
 /* SOKRAT — Chapters in Stone. Mobile-first. EN + AR share this file. */
 @font-face{font-family:"Anton";src:url(../assets/fonts/anton-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}

@@ -46,4 +46,4 @@ assets/           img (responsive WebP), fonts (self-hosted woff2), video, og-im
 When the UGC phone scrolls into view, the first ~6 s of the sample (the talk-to-camera hook) loops **silently** as a live preview. Clicking play restarts the video from 0:00 with the original Arabic audio. Skipped under `prefers-reduced-motion` and Save-Data (the poster stays). The video file loads only when the section is visible.
 
 ## Forced dark mode (mobile browsers)
-Some Android browsers (Samsung Internet, Chrome "Auto Dark Mode") invert light sections. The site declares `color-scheme: only light` (meta + CSS) and `darkreader-lock` so it keeps its designed colours. Tested with Chromium's force-dark flag; not tested on a real Samsung device.
+Some Android browsers (Samsung Internet, Chrome "Auto Dark Mode") invert light sections. The site declares `color-scheme: light dark` (meta + CSS) so the browser treats the page as already dark-aware and does not auto-invert it; with no dark styles defined, the page renders identically in both modes (verified by pixel diff in Chromium). Not tested on a real Samsung device.
