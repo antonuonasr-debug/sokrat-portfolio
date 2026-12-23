@@ -50,3 +50,6 @@ Some Android browsers (Samsung Internet, Chrome "Auto Dark Mode") invert light s
 
 ## Mobile rendering load (review pass)
 To avoid GPU/tile glitches on mid-range phones: CSS `blur()` filters were replaced by tiny pre-blurred images (`assets/img/bl-*.webp`, ~2 KB total), the animated `brightness()` filter became an overlay, `backdrop-filter` was removed from the header buttons, 3D transforms on reveal elements became 2D, and the hero/phone ambient animations run on desktop only.
+
+## Image readiness (review pass 3)
+Photos are no longer left to lazy-load on scroll: after the intro (or right away if skipped) the remaining lazy images are promoted to eager three at a time, in page order (skipped on Save-Data / 2G). A blurred backdrop (`.bl`) only fades in once its sharp photo has loaded and decoded, so a blur-only rectangle is never shown.

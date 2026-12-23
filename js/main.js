@@ -289,3 +289,38 @@ $$('[data-copy]').forEach(function(b){
 });
 function fallback(t){var a=d.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';d.body.appendChild(a);a.select();try{d.execCommand('copy')}catch(e){}a.remove()}
 })();
+
+/* ---- image readiness: never show a blurred backdrop without its sharp photo, and preload below-the-fold photos in the background ---- */
+(function(){
+  var d=document,nav=navigator.connection||{};
+  function ready(img,fn){
+    if(img.complete&&img.naturalWidth){fn();return}
+    img.addEventListener('load',fn,{once:true});
+    img.addEventListener('error',fn,{once:true});
+  }
+  /* 1. a blur layer only shows once its sharp sibling is in */
+  [].forEach.call(d.querySelectorAll('.bl'),function(bl){
+    var box=bl.parentNode,fg=box.querySelector('.fg');
+    if(!fg){box.classList.add('ld');return}
+    ready(fg,function(){
+      var go=function(){box.classList.add('ld')};
+      if(fg.decode){fg.decode().then(go,go)}else go();
+    });
+  });
+  /* 2. promote lazy images to eager, a few at a time, in page order (skipped on Save-Data / very slow links) */
+  if(nav.saveData||/(^|-)2g$/.test(nav.effectiveType||''))return;
+  var q=[].slice.call(d.querySelectorAll('img[loading="lazy"]')),busy=0,MAX=3,started=false;
+  function pump(){
+    while(busy<MAX&&q.length){
+      var im=q.shift();
+      if(im.complete&&im.naturalWidth)continue;
+      busy++;im.loading='eager';
+      (function(i){var done=function(){busy--;pump()};i.addEventListener('load',done,{once:true});i.addEventListener('error',done,{once:true})})(im);
+    }
+  }
+  function start(){if(started)return;started=true;pump()}
+  /* wait until the intro is left (or straight away if there is none) */
+  if(d.documentElement.classList.contains('intro-on'))addEventListener('sk-enter',function(){setTimeout(start,300)},{once:true});
+  else if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:1500});else setTimeout(start,800);
+  setTimeout(start,9000);
+})();
