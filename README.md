@@ -47,3 +47,6 @@ When the UGC phone scrolls into view, the first ~6 s of the sample (the talk-to-
 
 ## Forced dark mode (mobile browsers)
 Some Android browsers (Samsung Internet, Chrome "Auto Dark Mode") invert light sections. The site declares `color-scheme: light dark` (meta + CSS) so the browser treats the page as already dark-aware and does not auto-invert it; with no dark styles defined, the page renders identically in both modes (verified by pixel diff in Chromium). Not tested on a real Samsung device.
+
+## Mobile rendering load (review pass)
+To avoid GPU/tile glitches on mid-range phones: CSS `blur()` filters were replaced by tiny pre-blurred images (`assets/img/bl-*.webp`, ~2 KB total), the animated `brightness()` filter became an overlay, `backdrop-filter` was removed from the header buttons, 3D transforms on reveal elements became 2D, and the hero/phone ambient animations run on desktop only.
