@@ -53,3 +53,9 @@ To avoid GPU/tile glitches on mid-range phones: CSS `blur()` filters were replac
 
 ## Image readiness (review pass 3)
 Photos are no longer left to lazy-load on scroll: after the intro (or right away if skipped) the remaining lazy images are promoted to eager three at a time, in page order (skipped on Save-Data / 2G). A blurred backdrop (`.bl`) only fades in once its sharp photo has loaded and decoded, so a blur-only rectangle is never shown.
+
+## Build check
+`version.txt` and `?debug` (e.g. `.../sokrat-portfolio/?debug`) show the build of html / css / js and whether the blur layer is the new one. If it says MISMATCH, the repo holds files from different builds — upload the whole ZIP contents again. CSS/JS URLs carry `?v=BUILD` so browsers never mix cached versions.
+
+## UGC player (root-cause fix)
+Cause of the mobile flicker: the silent-preview feature added a `prev` class to `.phone`, which collided with an existing `.prev{display:none}` rule (contact-sheet preview). On narrow screens the phone became `display:none`, the IntersectionObserver saw it leave the viewport, removed the class, saw it return, re-added it… ~150 toggles per second. The preview was removed (no unexpected autoplay). The player is now an explicit, event-driven state machine (idle / loading / playing / error): the play overlay stays until the `playing` event, a failed `play()` or media error restores the button and shows a retry message, the observer only pauses (never resumes), `ended` returns to the poster for replay, the float animation is off while playing, and init is guarded against duplicate listeners. Add `?debug` to log player events in the console.

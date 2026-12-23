@@ -262,19 +262,50 @@ if(sheet){
   select(frames[0]);
 }
 
-/* ---- video ---- */
+/* ---- video (UGC sample): explicit, event-driven player ---- */
 var ph=$('[data-video]');
-if(ph){
-  var v=$('video',ph),pb=$('.play',ph),pre=false,live=false;
-  var nav=navigator.connection||{},canPre=!RM&&!nav.saveData&&'IntersectionObserver' in window;
-  /* silent looping preview of the first seconds (the talk-to-camera hook); a click restarts with the original Arabic audio */
-  function preview(){if(pre||live)return;pre=true;v.muted=true;v.loop=false;v.preload='auto';ph.classList.add('prev');var p=v.play();if(p&&p.catch)p.catch(function(){pre=false;ph.classList.remove('prev')})}
-  function stopPre(){pre=false;ph.classList.remove('prev')}
-  v.addEventListener('timeupdate',function(){if(pre&&v.currentTime>6){v.currentTime=0}});
-  pb.addEventListener('click',function(){live=true;stopPre();ph.classList.add('playing');v.muted=false;v.currentTime=0;v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){})});
-  v.addEventListener('ended',function(){live=false;ph.classList.remove('playing');v.controls=false;v.muted=true;v.load();if(inView)preview()});
-  var inView=false;
-  if('IntersectionObserver' in window)new IntersectionObserver(function(es){inView=es[0].isIntersecting;if(!inView){if(!v.paused)v.pause();if(pre)stopPre()}else if(canPre&&!live)preview()},{threshold:.25}).observe(ph);
+if(ph&&!ph.dataset.init){
+  ph.dataset.init='1';
+  var v=$('video',ph),pb=$('.play',ph),AR=(root.lang||'').indexOf('ar')===0,
+      MSG=AR?'تعذّر تشغيل الفيديو. اضغط للمحاولة مرة أخرى.':'Could not play the video. Tap to try again.',
+      msg=d.createElement('p'),starting=false,metaReady=false,state='idle';
+  msg.className='vmsg';msg.setAttribute('role','status');msg.hidden=true;msg.textContent=MSG;ph.appendChild(msg);
+  var dbg=/[?&]debug\b/.test(location.search);
+  function log(e){if(dbg&&window.console)console.log('[ugc]',e,'t='+v.currentTime.toFixed(1),'paused='+v.paused,'state='+v.readyState)}
+  function ui(st){ /* idle | loading | playing | error */
+    state=st;
+    ph.classList.toggle('playing',st==='playing');
+    ph.classList.toggle('vload',st==='loading');
+    msg.hidden=st!=='error';
+    v.controls=st==='playing';
+    pb.disabled=st==='loading';
+  }
+  function fail(why){starting=false;ui('error');try{console.warn('[ugc] playback failed:',why,v.error&&v.error.code)}catch(e){}}
+  function start(){
+    if(starting)return;                     /* never queue a second play() */
+    starting=true;ui('loading');
+    if(v.error)v.load();                   /* a failed load must be re-requested before retrying */
+    v.muted=false;v.preload='auto';
+    var p;try{p=v.play()}catch(e){return fail(e)}
+    if(p&&p.then)p.then(function(){/* real UI change happens on the 'playing' event */},function(e){
+      if(e&&e.name==='AbortError'){starting=false;ui('idle');return}   /* interrupted by a pause/load: not an error */
+      fail(e)
+    });
+  }
+  pb.addEventListener('click',start);
+  msg.addEventListener('click',start);
+  v.addEventListener('loadedmetadata',function(){metaReady=true;log('loadedmetadata')});
+  v.addEventListener('canplay',function(){log('canplay')});
+  v.addEventListener('playing',function(){starting=false;ui('playing');log('playing')});
+  v.addEventListener('pause',function(){log('pause');if(!v.ended&&!starting&&state==='playing')ui('playing')});     /* paused mid-video: keep the native controls so it can be resumed */
+  v.addEventListener('waiting',function(){log('waiting')});
+  v.addEventListener('stalled',function(){log('stalled')});
+  v.addEventListener('error',function(){fail('media error')});
+  v.addEventListener('ended',function(){log('ended');starting=false;v.controls=false;try{v.currentTime=0}catch(e){}ui('idle')});   /* back to poster + play button: replay works */
+  /* leaving the section pauses the video once (never resumes it by itself) */
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){
+    if(!es[0].isIntersecting&&!v.paused&&!v.ended)v.pause();
+  },{threshold:0}).observe(ph);
 }
 
 /* ---- copy email ---- */
@@ -323,4 +354,16 @@ function fallback(t){var a=d.createElement('textarea');a.value=t;a.style.cssText
   if(d.documentElement.classList.contains('intro-on'))addEventListener('sk-enter',function(){setTimeout(start,300)},{once:true});
   else if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:1500});else setTimeout(start,800);
   setTimeout(start,9000);
+})();
+
+/* ---- ?debug : small badge to confirm that html, css and js are the same build ---- */
+(function(){
+  if(!/[?&]debug\b/.test(location.search))return;
+  var d=document,h=d.documentElement,css=(getComputedStyle(h).getPropertyValue('--build')||'').replace(/["'\s]/g,''),
+      bl=d.querySelector('.bl'),b=d.createElement('div');
+  b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:#000;color:#0f0;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;white-space:pre-wrap';
+  var ok=h.getAttribute('data-build')===css&&css==='2026-12-23e';
+  b.textContent='html '+h.getAttribute('data-build')+'\ncss  '+css+'\njs   2026-12-23e\n'+(ok?'ALL MATCH':'MISMATCH - re-upload everything')+'\nblur layer: '+(bl?(/bl-/.test(bl.getAttribute('src'))?'new':'OLD'):'n/a')+'\n'+innerWidth+'x'+innerHeight+' dpr '+devicePixelRatio;
+  if(!ok)b.style.color='#f55';
+  d.body.appendChild(b);
 })();
